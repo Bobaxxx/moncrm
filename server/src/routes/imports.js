@@ -196,6 +196,7 @@ const mapSaasStatut = (raw, offre = 'saas') => {
   if (s.includes('abonne') || s.includes('client') || s.includes('signe')) return 'abonne';
   if (offre === 'appconduc') {
     if (s.includes('mail')) return 'mail_envoye';
+    if (s.includes('rappel')) return 'a_rappeler';
     if (s.includes('essai') || s.includes('test')) return 'demo_faite';
   }
   if (s.includes('essai') || s.includes('test')) return 'essai_actif';

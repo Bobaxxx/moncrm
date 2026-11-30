@@ -40,6 +40,7 @@ export const PIPELINE_STATUTS = {
 PIPELINE_STATUTS.appconduc = [
   'a_contacter',
   'appele',
+  'a_rappeler',
   'mail_envoye',
   'echange_qualifie',
   'demo_faite',
@@ -55,6 +56,14 @@ export const LEGACY_STATUTS = {
 // Statuts d'appel qui veulent dire "la personne a été appelée"
 export const CALLED_STATUTS_APPEL = ['appele', 'a_rappeler', 'message_laisse', 'pas_interesse'];
 
+// AppConduc : colonne du pipeline atteinte selon le statut d'appel noté
+export const APPCONDUC_STATUT_FROM_APPEL = {
+  appele: 'appele',
+  message_laisse: 'appele',
+  pas_interesse: 'appele',
+  a_rappeler: 'a_rappeler'
+};
+
 // Statut qui compte comme "premier contact" par espace
 export const CONTACT_STATUT = {
   saas: 'visite_ou_contact_tente',
@@ -66,7 +75,7 @@ export const TRACKED_STATUTS = {
   site_web: ['sms_envoye', 'maquette_demandee', 'maquette_envoyee', 'client_signe'],
   saas: ['visite_ou_contact_tente', 'echange_qualifie', 'demo_faite', 'essai_actif', 'abonne', 'perdu']
 };
-TRACKED_STATUTS.appconduc = ['appele', 'mail_envoye', 'echange_qualifie', 'demo_faite', 'abonne', 'perdu'];
+TRACKED_STATUTS.appconduc = ['appele', 'a_rappeler', 'mail_envoye', 'echange_qualifie', 'demo_faite', 'abonne', 'perdu'];
 
 // Statut "client gagné" par espace
 export const SIGNED_STATUT = {

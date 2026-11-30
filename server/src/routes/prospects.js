@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { supabase } from '../db/database.js';
-import { isSaasLike, getOffre, PIPELINE_STATUTS, SIGNED_STATUT, CONTACT_STATUT, LEGACY_STATUTS, CALLED_STATUTS_APPEL } from '../utils/offre.js';
+import { isSaasLike, getOffre, PIPELINE_STATUTS, SIGNED_STATUT, CONTACT_STATUT, LEGACY_STATUTS, CALLED_STATUTS_APPEL, APPCONDUC_STATUT_FROM_APPEL } from '../utils/offre.js';
 
 const router = Router();
 
@@ -391,6 +391,14 @@ router.get('/kanban', async (req, res) => {
         .or('statut.is.null,statut.eq.a_contacter')
         .in('statut_appel', CALLED_STATUTS_APPEL);
       if (backfillError) console.error('Backfill AppConduc error:', backfillError);
+
+      const { error: rappelError } = await supabase
+        .from('prospects')
+        .update({ statut: 'a_rappeler' })
+        .eq('offre', 'appconduc')
+        .or('statut.is.null,statut.in.(a_contacter,appele)')
+        .eq('statut_appel', 'a_rappeler');
+      if (rappelError) console.error('Backfill AppConduc rappel error:', rappelError);
     }
 
     const allData = await fetchAll(() =>
@@ -435,14 +443,17 @@ router.patch('/:id', async (req, res) => {
 
     const updates = { ...req.body, updated_at: new Date().toISOString() };
 
-    // AppConduc : un appel noté fait passer le prospect de "À contacter" à "Appelé"
-    if (
-      oldProspect?.offre === 'appconduc' &&
-      req.body.statut === undefined &&
-      CALLED_STATUTS_APPEL.includes(req.body.statut_appel) &&
-      (!oldProspect.statut || oldProspect.statut === 'a_contacter')
-    ) {
-      updates.statut = 'appele';
+    // AppConduc : un appel noté avance le pipeline (Appelé ou À rappeler), sans jamais
+    // faire reculer un prospect déjà plus loin (mail envoyé, démo...)
+    const target = APPCONDUC_STATUT_FROM_APPEL[req.body.statut_appel];
+    if (oldProspect?.offre === 'appconduc' && req.body.statut === undefined && target) {
+      const early = ['a_contacter', 'appele', 'a_rappeler'];
+      const current = oldProspect.statut || 'a_contacter';
+      // Rappel abouti (joint ou pas intéressé) : le prospect sort de "À rappeler"
+      const rappelAbouti = current === 'a_rappeler' && ['appele', 'pas_interesse'].includes(req.body.statut_appel);
+      if (early.includes(current) && (early.indexOf(target) > early.indexOf(current) || rappelAbouti)) {
+        updates.statut = target;
+      }
     }
 
     // On ne laisse jamais changer l'id ou l'espace par cette route

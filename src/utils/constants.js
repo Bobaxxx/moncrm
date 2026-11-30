@@ -114,6 +114,7 @@ export const SAAS_STATUT_ORDER = [
 export const APPCONDUC_STATUT_LABELS = {
   a_contacter: 'À contacter',
   appele: 'Appelé',
+  a_rappeler: 'À rappeler',
   mail_envoye: 'Mail envoyé',
   echange_qualifie: 'Échange qualifié',
   demo_faite: 'Démo faite',
@@ -124,6 +125,7 @@ export const APPCONDUC_STATUT_LABELS = {
 export const APPCONDUC_STATUT_COLORS = {
   a_contacter: SAAS_STATUT_COLORS.a_contacter,
   appele: SAAS_STATUT_COLORS.visite_ou_contact_tente,
+  a_rappeler: { bg: 'bg-orange-500/20', text: 'text-orange-400', border: 'border-orange-500/40', dot: 'bg-orange-400' },
   mail_envoye: { bg: 'bg-sky-500/20', text: 'text-sky-400', border: 'border-sky-500/40', dot: 'bg-sky-400' },
   echange_qualifie: SAAS_STATUT_COLORS.echange_qualifie,
   demo_faite: SAAS_STATUT_COLORS.demo_faite,
