@@ -52,6 +52,9 @@ export const LEGACY_STATUTS = {
   appconduc: { visite_ou_contact_tente: 'appele', essai_actif: 'demo_faite' }
 };
 
+// Statuts d'appel qui veulent dire "la personne a été appelée"
+export const CALLED_STATUTS_APPEL = ['appele', 'a_rappeler', 'message_laisse', 'pas_interesse'];
+
 // Statut qui compte comme "premier contact" par espace
 export const CONTACT_STATUT = {
   saas: 'visite_ou_contact_tente',

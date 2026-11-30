@@ -466,7 +466,11 @@ export default function Calls() {
       // Optimistic update
       setProspects(prev => prev.map(p => p.id === prospect.id ? { ...p, statut_appel: newStatus } : p));
       
-      await updateProspect(prospect.id, { statut_appel: newStatus });
+      const res = await updateProspect(prospect.id, { statut_appel: newStatus });
+      // Le serveur peut aussi avancer le pipeline (AppConduc : À contacter -> Appelé)
+      if (res.data?.statut && res.data.statut !== prospect.statut) {
+        setProspects(prev => prev.map(p => p.id === prospect.id ? { ...p, statut: res.data.statut } : p));
+      }
 
       // Le prospect a répondu : on propose de le qualifier tout de suite
       if (newStatus === 'appele' || newStatus === 'pas_interesse') setQualifyingId(prospect.id);

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { supabase } from '../db/database.js';
-import { isSaasLike, getOffre, PIPELINE_STATUTS, SIGNED_STATUT, CONTACT_STATUT, LEGACY_STATUTS } from '../utils/offre.js';
+import { isSaasLike, getOffre, PIPELINE_STATUTS, SIGNED_STATUT, CONTACT_STATUT, LEGACY_STATUTS, CALLED_STATUTS_APPEL } from '../utils/offre.js';
 
 const router = Router();
 
@@ -382,6 +382,17 @@ router.post('/bulk-update', async (req, res) => {
 router.get('/kanban', async (req, res) => {
   const offre = getOffre(req);
   try {
+    // AppConduc : les prospects déjà appelés mais restés "À contacter" passent en "Appelé"
+    if (offre === 'appconduc') {
+      const { error: backfillError } = await supabase
+        .from('prospects')
+        .update({ statut: 'appele' })
+        .eq('offre', 'appconduc')
+        .or('statut.is.null,statut.eq.a_contacter')
+        .in('statut_appel', CALLED_STATUTS_APPEL);
+      if (backfillError) console.error('Backfill AppConduc error:', backfillError);
+    }
+
     const allData = await fetchAll(() =>
       supabase
         .from('prospects')
@@ -418,11 +429,21 @@ router.patch('/:id', async (req, res) => {
     // 1. Récupérer l'ancien statut pour l'historique
     const { data: oldProspect } = await supabase
       .from('prospects')
-      .select('statut, statut_appel')
+      .select('statut, statut_appel, offre')
       .eq('id', id)
       .single();
 
     const updates = { ...req.body, updated_at: new Date().toISOString() };
+
+    // AppConduc : un appel noté fait passer le prospect de "À contacter" à "Appelé"
+    if (
+      oldProspect?.offre === 'appconduc' &&
+      req.body.statut === undefined &&
+      CALLED_STATUTS_APPEL.includes(req.body.statut_appel) &&
+      (!oldProspect.statut || oldProspect.statut === 'a_contacter')
+    ) {
+      updates.statut = 'appele';
+    }
 
     // On ne laisse jamais changer l'id ou l'espace par cette route
     delete updates.id;
@@ -460,8 +481,8 @@ router.patch('/:id', async (req, res) => {
     if (error) throw error;
 
     // 2. Logger le changement de statut du pipeline
-    if (req.body.statut && oldProspect && oldProspect.statut !== req.body.statut) {
-      await logActivity(id, 'status_change', oldProspect.statut, req.body.statut);
+    if (updates.statut && oldProspect && oldProspect.statut !== updates.statut) {
+      await logActivity(id, 'status_change', oldProspect.statut, updates.statut);
     }
 
     // 3. Logger le changement de statut d'appel
