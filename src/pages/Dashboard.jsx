@@ -166,7 +166,7 @@ export default function Dashboard() {
               tone={{ bg: 'bg-amber-500/20', text: 'text-amber-400', solid: 'bg-amber-500' }}
               value={stats?.saas?.contactsTotal || 0}
               badge={stats?.saas?.contactsToday}
-              label="Visites / contacts tentés"
+              label={offre === 'appconduc' ? 'Prospects appelés' : 'Visites / contacts tentés'}
               sub={`${stats?.saas?.contactsToday || 0} aujourd'hui`}
             />
             <StatCard
@@ -180,8 +180,8 @@ export default function Dashboard() {
             <StatCard
               icon={FlaskConical}
               tone={{ bg: 'bg-indigo-500/20', text: 'text-indigo-400', solid: 'bg-indigo-500' }}
-              value={stats?.saas?.essaisActifs || 0}
-              label="Essais actifs"
+              value={(offre === 'appconduc' ? stats?.saas?.mailsEnvoyes : stats?.saas?.essaisActifs) || 0}
+              label={offre === 'appconduc' ? 'Mails envoyés' : 'Essais actifs'}
             />
             <StatCard
               icon={Euro}

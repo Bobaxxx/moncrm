@@ -33,7 +33,7 @@ import {
   createPlanningTask,
   getFolders
 } from '../services/api';
-import { STATUT_APPEL_COLORS, STATUT_APPEL_LABELS, SAAS_STATUT_LABELS, INTERETS, RAISONS_PERTE } from '../utils/constants';
+import { STATUT_APPEL_COLORS, STATUT_APPEL_LABELS, INTERETS, RAISONS_PERTE } from '../utils/constants';
 import { useStatuts } from '../contexts/useWorkspace';
 import { CLASSEMENTS, ClassementPicker, formatEffectif, prospectInfoText } from '../components/database/ProspectTable';
 
@@ -46,8 +46,19 @@ const SUITES_SAAS = [
   { key: 'abandon', label: '🚫 Abandonné', statut: 'perdu' }
 ];
 
+// AppConduc : pas d'essai, mais une étape "Mail envoyé" dans le pipeline
+const SUITES_APPCONDUC = [
+  { key: 'demo', label: '📅 Démo à caler', statut: 'echange_qualifie' },
+  { key: 'mail', label: '✉️ Mail à envoyer' },
+  { key: 'mail_envoye', label: '📨 Mail envoyé', statut: 'mail_envoye' },
+  { key: 'rappel', label: '⏰ Rappeler plus tard' },
+  { key: 'abandon', label: '🚫 Abandonné', statut: 'perdu' }
+];
+
 // Panneau de qualification affiché sous la fiche après un appel
 function QualificationPanel({ prospect, isSaas, onChange, onSchedule, onMail, mailQueued, onClose }) {
+  const { offre, STATUT_LABELS } = useStatuts();
+  const suites = offre === 'appconduc' ? SUITES_APPCONDUC : SUITES_SAAS;
   const chip = (active, activeCls) => `px-3 py-1.5 rounded-xl border text-xs font-bold transition-all ${active
     ? activeCls
     : 'bg-surface-900 border-surface-800 text-surface-400 hover:text-surface-100 hover:border-surface-600'}`;
@@ -81,7 +92,7 @@ function QualificationPanel({ prospect, isSaas, onChange, onSchedule, onMail, ma
       {isSaas && (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs text-surface-500 w-16">Suite</span>
-          {SUITES_SAAS.map(s => (
+          {suites.map(s => (
             <button
               key={s.key}
               onClick={() => {
@@ -97,8 +108,8 @@ function QualificationPanel({ prospect, isSaas, onChange, onSchedule, onMail, ma
               {s.key === 'mail' && mailQueued ? '✉️ Mail ajouté aux tâches ✓' : s.label}
             </button>
           ))}
-          {prospect.statut && SAAS_STATUT_LABELS[prospect.statut] && (
-            <span className="text-[11px] text-surface-500 italic">Pipeline : {SAAS_STATUT_LABELS[prospect.statut]}</span>
+          {prospect.statut && STATUT_LABELS[prospect.statut] && (
+            <span className="text-[11px] text-surface-500 italic">Pipeline : {STATUT_LABELS[prospect.statut]}</span>
           )}
         </div>
       )}

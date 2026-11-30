@@ -36,14 +36,34 @@ export const PIPELINE_STATUTS = {
     'perdu'
   ]
 };
-PIPELINE_STATUTS.appconduc = PIPELINE_STATUTS.saas;
+// AppConduc : pipeline propre (appel puis mail avant l'échange qualifié, pas d'essai)
+PIPELINE_STATUTS.appconduc = [
+  'a_contacter',
+  'appele',
+  'mail_envoye',
+  'echange_qualifie',
+  'demo_faite',
+  'abonne',
+  'perdu'
+];
+
+// Anciens statuts AppConduc (avant son pipeline propre) -> colonne équivalente
+export const LEGACY_STATUTS = {
+  appconduc: { visite_ou_contact_tente: 'appele', essai_actif: 'demo_faite' }
+};
+
+// Statut qui compte comme "premier contact" par espace
+export const CONTACT_STATUT = {
+  saas: 'visite_ou_contact_tente',
+  appconduc: 'appele'
+};
 
 // Statuts comptés jour par jour dans le "Bilan de jour"
 export const TRACKED_STATUTS = {
   site_web: ['sms_envoye', 'maquette_demandee', 'maquette_envoyee', 'client_signe'],
   saas: ['visite_ou_contact_tente', 'echange_qualifie', 'demo_faite', 'essai_actif', 'abonne', 'perdu']
 };
-TRACKED_STATUTS.appconduc = TRACKED_STATUTS.saas;
+TRACKED_STATUTS.appconduc = ['appele', 'mail_envoye', 'echange_qualifie', 'demo_faite', 'abonne', 'perdu'];
 
 // Statut "client gagné" par espace
 export const SIGNED_STATUT = {

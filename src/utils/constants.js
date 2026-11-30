@@ -107,6 +107,32 @@ export const SAAS_STATUT_ORDER = [
   'perdu'
 ];
 
+// =====================================================================
+// ESPACE APPCONDUC : pipeline propre (appel puis mail, pas d'essai)
+// =====================================================================
+
+export const APPCONDUC_STATUT_LABELS = {
+  a_contacter: 'À contacter',
+  appele: 'Appelé',
+  mail_envoye: 'Mail envoyé',
+  echange_qualifie: 'Échange qualifié',
+  demo_faite: 'Démo faite',
+  abonne: 'Abonné',
+  perdu: 'Perdu'
+};
+
+export const APPCONDUC_STATUT_COLORS = {
+  a_contacter: SAAS_STATUT_COLORS.a_contacter,
+  appele: SAAS_STATUT_COLORS.visite_ou_contact_tente,
+  mail_envoye: { bg: 'bg-sky-500/20', text: 'text-sky-400', border: 'border-sky-500/40', dot: 'bg-sky-400' },
+  echange_qualifie: SAAS_STATUT_COLORS.echange_qualifie,
+  demo_faite: SAAS_STATUT_COLORS.demo_faite,
+  abonne: SAAS_STATUT_COLORS.abonne,
+  perdu: SAAS_STATUT_COLORS.perdu
+};
+
+export const APPCONDUC_STATUT_ORDER = Object.keys(APPCONDUC_STATUT_LABELS);
+
 export const OFFRE_LABELS = {
   site_web: 'Site web',
   saas: 'SaaS',
@@ -124,6 +150,17 @@ const DEFAULT_CATEGORIES = {
 export const getStatutConfig = (offre) => {
   // AppConduc fonctionne comme le SaaS (même pipeline), avec ses propres données
   const isSaas = offre === 'saas' || offre === 'appconduc';
+  if (offre === 'appconduc') {
+    return {
+      offre,
+      isSaas,
+      STATUT_LABELS: APPCONDUC_STATUT_LABELS,
+      STATUT_COLORS: APPCONDUC_STATUT_COLORS,
+      STATUT_ORDER: APPCONDUC_STATUT_ORDER,
+      SIGNED_STATUT: 'abonne',
+      DEFAULT_CATEGORY: DEFAULT_CATEGORIES.appconduc
+    };
+  }
   return {
     offre: isSaas ? offre : 'site_web',
     isSaas,

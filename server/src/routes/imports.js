@@ -186,7 +186,7 @@ const digitsOnly = (s) => String(s || '').replace(/\D/g, '');
 
 // Convertit la colonne "Statut Prospection" du fichier en statut du pipeline SaaS.
 // Retourne 'exclu' pour les lignes à ne pas importer.
-const mapSaasStatut = (raw) => {
+const mapSaasStatut = (raw, offre = 'saas') => {
   const s = normalizeHeader(raw);
   if (!s) return 'a_contacter';
   if (s.includes('exclu')) return 'exclu';
@@ -194,10 +194,14 @@ const mapSaasStatut = (raw) => {
   if (s.includes('a contacter') || s.includes('a appeler') || s.includes('nouveau') || s.includes('a faire')) return 'a_contacter';
   if (s.includes('perdu') || s.includes('refus') || s.includes('pas interesse')) return 'perdu';
   if (s.includes('abonne') || s.includes('client') || s.includes('signe')) return 'abonne';
+  if (offre === 'appconduc') {
+    if (s.includes('mail')) return 'mail_envoye';
+    if (s.includes('essai') || s.includes('test')) return 'demo_faite';
+  }
   if (s.includes('essai') || s.includes('test')) return 'essai_actif';
   if (s.includes('demo')) return 'demo_faite';
   if (s.includes('echange') || s.includes('qualifie') || s.includes('rdv')) return 'echange_qualifie';
-  if (s.includes('visite') || s.includes('tente') || s.includes('appele') || s.includes('contacte')) return 'visite_ou_contact_tente';
+  if (s.includes('visite') || s.includes('tente') || s.includes('appele') || s.includes('contacte')) return offre === 'appconduc' ? 'appele' : 'visite_ou_contact_tente';
   return 'a_contacter';
 };
 
@@ -269,7 +273,7 @@ const processSaasRows = (rows, seenKeys = new Set(), offre = 'saas') => {
       pushPreview(row, 'filtered', 'Opposé au démarchage');
       continue;
     }
-    const statut = mapSaasStatut(val('statut_source'));
+    const statut = mapSaasStatut(val('statut_source'), offre);
     if (statut === 'exclu') {
       stats.filtered++;
       pushPreview(row, 'filtered', 'Exclu');

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { supabase } from '../db/database.js';
-import { getOffre, isSaasLike, TRACKED_STATUTS, SIGNED_STATUT } from '../utils/offre.js';
+import { getOffre, isSaasLike, TRACKED_STATUTS, SIGNED_STATUT, CONTACT_STATUT } from '../utils/offre.js';
 
 const router = Router();
 
@@ -77,7 +77,8 @@ router.get('/summary', async (req, res) => {
     };
 
     if (isSaasLike(offre)) {
-      summary.contacts = statusCount('visite_ou_contact_tente');
+      summary.contacts = statusCount(CONTACT_STATUT[offre]);
+      summary.mails = statusCount('mail_envoye');
       summary.echanges = statusCount('echange_qualifie');
       summary.demos = statusCount('demo_faite');
       summary.essais = statusCount('essai_actif');

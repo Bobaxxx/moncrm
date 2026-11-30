@@ -51,6 +51,13 @@ const SERIES = {
     { key: 'demo_faite', label: 'Démos faites', short: 'DÉMO', icon: Presentation, tone: 'cyan', chart: true, goal: 2 },
     { key: 'essai_actif', label: 'Essais lancés', short: 'ESS', icon: FlaskConical, tone: 'indigo' },
     { key: 'abonne', label: 'Abonnés', short: 'ABO', icon: Euro, tone: 'emerald' }
+  ],
+  appconduc: [
+    { key: 'appele', label: 'Appelés', short: 'APP', icon: Footprints, tone: 'amber', chart: true, goal: 15 },
+    { key: 'mail_envoye', label: 'Mails envoyés', short: 'MAIL', icon: FileText, tone: 'indigo', chart: true, goal: 10 },
+    { key: 'echange_qualifie', label: 'Échanges qualifiés', short: 'ÉCH', icon: MessagesSquare, tone: 'purple', chart: true, goal: 5 },
+    { key: 'demo_faite', label: 'Démos faites', short: 'DÉMO', icon: Presentation, tone: 'cyan', chart: true, goal: 2 },
+    { key: 'abonne', label: 'Abonnés', short: 'ABO', icon: Euro, tone: 'emerald' }
   ]
 };
 

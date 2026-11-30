@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { supabase } from '../db/database.js';
-import { isSaasLike, getOffre, PIPELINE_STATUTS, SIGNED_STATUT } from '../utils/offre.js';
+import { isSaasLike, getOffre, PIPELINE_STATUTS, SIGNED_STATUT, CONTACT_STATUT, LEGACY_STATUTS } from '../utils/offre.js';
 
 const router = Router();
 
@@ -200,8 +200,8 @@ router.get('/stats', async (req, res) => {
 
     if (isSaasLike(offre)) {
       const [contactsToday, contactsTotal, demosToday, demosTotal, abonnesTotal] = await Promise.all([
-        countStatusLogs(offre, 'visite_ou_contact_tente', dayStart, dayEnd),
-        countStatusLogs(offre, 'visite_ou_contact_tente'),
+        countStatusLogs(offre, CONTACT_STATUT[offre], dayStart, dayEnd),
+        countStatusLogs(offre, CONTACT_STATUT[offre]),
         countStatusLogs(offre, 'demo_faite', dayStart, dayEnd),
         countStatusLogs(offre, 'demo_faite'),
         countStatusLogs(offre, 'abonne')
@@ -213,6 +213,7 @@ router.get('/stats', async (req, res) => {
         demosToday,
         demosTotal,
         essaisActifs: statusMap.essai_actif || 0,
+        mailsEnvoyes: statusMap.mail_envoye || 0,
         abonnes: abonnes.length,
         perdus: statusMap.perdu || 0,
         mrr: abonnes.reduce((acc, p) => acc + (Number(p.montant_mensuel) || 0), 0),
@@ -394,8 +395,10 @@ router.get('/kanban', async (req, res) => {
     const columns = {};
     PIPELINE_STATUTS[offre].forEach(statut => { columns[statut] = []; });
 
+    const legacy = LEGACY_STATUTS[offre] || {};
     allData.forEach(p => {
-      const status = p.statut || 'a_contacter';
+      const raw = p.statut || 'a_contacter';
+      const status = legacy[raw] || raw;
       if (columns[status]) {
         columns[status].push(p);
       }
