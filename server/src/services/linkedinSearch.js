@@ -69,20 +69,65 @@ const canonicalProfileUrl = (link) => {
   return `https://www.linkedin.com/in/${decodeURIComponent(m[1]).toLowerCase()}`;
 };
 
+// Retire les "..." de fin (titres et extraits tronqués par Google)
+const stripEllipsis = (s) => String(s || '').replace(/\s*(\.\.\.|…)\s*$/, '').trim();
+
+// "Comptable chez Constructions ..." -> "Comptable"
+const cleanPoste = (p) => {
+  const s = stripEllipsis(p).replace(/\s+(chez|at|@)\s+.*$/i, '').trim();
+  return s.length >= 2 ? s : null;
+};
+
 // "Jean Dupont - Conducteur de travaux - ULTRALU | LinkedIn" -> { nom, poste }
 export const parseTitle = (title, core) => {
-  const clean = String(title || '')
+  const clean = stripEllipsis(String(title || '')
     .replace(/\s*[|·]\s*LinkedIn.*$/i, '')
-    .replace(/\s*-\s*LinkedIn\s*$/i, '')
-    .replace(/\s*\.\.\.\s*$/, '')
-    .trim();
+    .replace(/\s*-\s*LinkedIn\s*$/i, ''));
   const parts = clean.split(/\s+[-–—]\s+/).map(p => p.trim()).filter(Boolean);
   const nom = parts[0] || '';
-  const isCompany = (p) => normalize(p).includes(normalize(core)) || normalize(core).includes(normalize(p));
+  const coreNorm = normalize(core);
+  // Partie qui n'est que le nom de l'entreprise, éventuellement tronqué ("Constructions Métalliques ...")
+  const isCompany = (p) => {
+    const n = normalize(stripEllipsis(p));
+    return !!n && (n.includes(coreNorm) || coreNorm.startsWith(n) || coreNorm.includes(n));
+  };
   let poste = null;
   if (parts.length >= 3) poste = parts[1];
   else if (parts.length === 2 && !isCompany(parts[1])) poste = parts[1];
-  return { nom, poste };
+  return { nom, poste: poste && !isCompany(poste) ? cleanPoste(poste) : null };
+};
+
+// Poste lu dans l'extrait quand le titre n'en donne pas : "Responsable Bureau Études chez X"
+// ou "Bourgogne-Franche-Comté, France · Ouvrier · X"
+export const posteFromSnippet = (snippet, core) => {
+  const s = String(snippet || '');
+  const coreNorm = normalize(core);
+  // 1) "Lieu · Poste · Entreprise ..." : le morceau juste avant celui qui commence par l'entreprise
+  const parts = s.split(/\s*·\s*/);
+  const idx = parts.findIndex(p => normalize(p).startsWith(coreNorm) || (normalize(p) && coreNorm.startsWith(normalize(stripEllipsis(p)))));
+  if (idx >= 2) { // le 1er morceau est le lieu
+    const candidate = parts[idx - 1];
+    // Écarte les lieux ("Dijon et périphérie", "..., France")
+    if (!/france|frankreich|p[ée]riph[ée]rie|r[ée]gion|\d|,/i.test(candidate)) return cleanPoste(candidate);
+  }
+  // 2) "Poste chez Entreprise" : on retire le nom de l'entreprise qui précède parfois le poste
+  const chez = s.match(/(?:^|[·.\n]\s*)([^·.\n]{2,120}?)\s+chez\s+/i);
+  if (chez) {
+    const words = chez[1].trim().split(/\s+/);
+    const coreLen = core.split(/\s+/).length;
+    const startsWithCore = normalize(words.slice(0, coreLen).join(' ')) === coreNorm;
+    const poste = (startsWithCore ? words.slice(coreLen) : words).join(' ');
+    return poste.length <= 70 ? cleanPoste(poste) : null;
+  }
+  return null;
+};
+
+// Le résultat parle bien de l'entreprise : tous les mots distinctifs du nom apparaissent
+// dans le titre ou l'extrait (Google tronque souvent le nom, d'où la recherche mot à mot)
+const mentionsCompany = (haystack, core) => {
+  const words = normalize(core).split(' ').filter(w => w.length >= 2);
+  const hay = ` ${haystack} `;
+  return words.every(w => hay.includes(` ${w} `));
 };
 
 const searchSerper = async (q) => {
@@ -113,16 +158,16 @@ export const findCompanyContacts = async (prospect) => {
   const core = companyCore(prospect.nom_entreprise);
   const query = buildQuery(prospect);
   const data = await searchSerper(query);
-  const coreNorm = normalize(core);
 
   const seen = new Set();
   const contacts = [];
   for (const r of data.organic || []) {
     const url = canonicalProfileUrl(r.link);
     if (!url || seen.has(url)) continue;
-    const haystack = normalize(`${r.title} ${r.snippet}`);
-    if (coreNorm && !haystack.includes(coreNorm)) continue;
-    const { nom, poste } = parseTitle(r.title, core);
+    if (!mentionsCompany(normalize(`${r.title} ${r.snippet}`), core)) continue;
+    const parsed = parseTitle(r.title, core);
+    const nom = parsed.nom;
+    const poste = parsed.poste || posteFromSnippet(r.snippet, core);
     if (!nom || /linkedin/i.test(nom)) continue;
     seen.add(url);
     contacts.push({
