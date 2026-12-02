@@ -65,6 +65,14 @@ export const getPendingEnrichmentCount = (params) => api.get('/enrichment/phones
 export const startPhoneEnrichment = (filter) => api.post('/enrichment/phones/bulk', filter);
 export const getEnrichmentJob = (id) => api.get(`/enrichment/jobs/${id}`);
 export const cancelEnrichmentJob = (id) => api.post(`/enrichment/jobs/${id}/cancel`);
+// Contacts LinkedIn (recherche X-ray via Serper.dev)
+export const getLinkedinStatus = () => api.get('/linkedin/status');
+export const getLinkedinPending = (params) => api.get('/linkedin/pending', { params });
+export const runLinkedinBatch = (body) => api.post('/linkedin/batch', body, { timeout: 60000 });
+export const getLinkedinContacts = (params) => api.get('/linkedin/contacts', { params });
+export const getLinkedinContactsByProspects = (ids) => api.get('/linkedin/by-prospects', { params: { ids: ids.join(',') } });
+export const searchProspectLinkedin = (id) => api.post(`/linkedin/prospects/${id}/search`, {}, { timeout: 60000 });
+export const deleteLinkedinContact = (id) => api.delete(`/linkedin/contacts/${id}`);
 export const enrichProspectPhone = (id) => api.post(`/enrichment/prospects/${id}/phone`, {}, { timeout: 60000 });
 
 export const previewFile = (files, useFilter = true) => {

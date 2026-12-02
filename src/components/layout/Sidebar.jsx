@@ -22,7 +22,8 @@ import {
   ClipboardList,
   Globe,
   Boxes,
-  HardHat
+  HardHat,
+  UserSearch
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useWorkspace } from '../../contexts/useWorkspace';
@@ -45,6 +46,7 @@ const getNavItems = (isSaas) => [
   { path: '/calls', icon: PhoneCall, label: 'Appels', desc: 'Prospection téléphonique' },
   { path: '/call-session', icon: ClipboardList, label: 'Bilan de session', desc: 'Notes & rappels à faire' },
   { path: '/database', icon: Database, label: 'Base de données', desc: 'Gestion des prospects' },
+  { path: '/linkedin', icon: UserSearch, label: 'Contacts LinkedIn', desc: 'Qui appeler dans chaque entreprise' },
   { path: '/pipeline', icon: TrendingUp, label: 'Pipeline', desc: isSaas ? 'Du dépôt à l\'abonnement' : 'Suivi des ventes' },
   { path: '/clients', icon: Star, label: isSaas ? 'Abonnés' : 'Clients Signés', desc: isSaas ? 'Abonnements & MRR' : 'Contrats & Facturation' },
   { path: '/analytics', icon: FileText, label: 'Bilan de jour', desc: 'Analyses & KPI' },

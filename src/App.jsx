@@ -15,6 +15,7 @@ import Products from './pages/Products';
 import Login from './pages/Login';
 import Calls from './pages/Calls';
 import CallSession from './pages/CallSession';
+import LinkedinContacts from './pages/LinkedinContacts';
 import { AuthProvider } from './contexts/AuthContext';
 import { WorkspaceProvider } from './contexts/WorkspaceContext';
 import { useWorkspace } from './contexts/useWorkspace';
@@ -34,6 +35,7 @@ function AppContent() {
           <Route path="/calls" element={<Calls />} />
           <Route path="/call-session" element={<CallSession />} />
           <Route path="/database" element={<Database />} />
+          <Route path="/linkedin" element={<LinkedinContacts />} />
           <Route path="/pipeline" element={<Pipeline />} />
           <Route path="/analytics" element={<Analytics />} />
           <Route path="/calls-analytics" element={<CallsAnalytics />} />

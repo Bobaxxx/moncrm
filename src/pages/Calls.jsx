@@ -31,8 +31,10 @@ import {
   getImportCounts,
   getAnalyticsSummary,
   createPlanningTask,
-  getFolders
+  getFolders,
+  getLinkedinContactsByProspects
 } from '../services/api';
+import { isKeyRole } from '../utils/linkedin';
 import { STATUT_APPEL_COLORS, STATUT_APPEL_LABELS, INTERETS, RAISONS_PERTE } from '../utils/constants';
 import { useStatuts } from '../contexts/useWorkspace';
 import { CLASSEMENTS, ClassementPicker, formatEffectif, prospectInfoText } from '../components/database/ProspectTable';
@@ -227,6 +229,8 @@ export default function Calls() {
   const [qualifyingId, setQualifyingId] = useState(null);
   // Prospects pour lesquels une tâche "mail à envoyer" a été créée pendant cette session
   const [mailQueuedIds, setMailQueuedIds] = useState(() => new Set());
+  // Contacts LinkedIn trouvés, par prospect (page Contacts LinkedIn)
+  const [linkedinByProspect, setLinkedinByProspect] = useState({});
   const [callbackDate, setCallbackDate] = useState('');
   const [callbackTime, setCallbackTime] = useState('09:00');
   const [callbackNotes, setCallbackNotes] = useState('');
@@ -356,6 +360,13 @@ export default function Calls() {
       }
 
       setHasMore(resData.hasMore);
+
+      // Contacts LinkedIn des prospects affichés (non bloquant)
+      if (list.length) {
+        getLinkedinContactsByProspects(list.map(p => p.id))
+          .then(r => setLinkedinByProspect(prev => ({ ...(isLoadMore ? prev : {}), ...(r.data || {}) })))
+          .catch(err => console.error('LinkedIn contacts error:', err));
+      }
     } catch (err) {
       console.error('Error loading prospects:', err);
     } finally {
@@ -863,6 +874,40 @@ export default function Calls() {
                           </a>
                         </div>
                         )}
+
+                        {/* Contacts LinkedIn : qui demander au téléphone */}
+                        {linkedinByProspect[prospect.id]?.length > 0 && (() => {
+                          const contacts = [...linkedinByProspect[prospect.id]].sort((a, b) => isKeyRole(b.poste) - isKeyRole(a.poste));
+                          return (
+                            <div className="pt-1">
+                              <p className="text-[10px] font-semibold text-surface-500 uppercase tracking-wider mb-1">
+                                Contacts LinkedIn ({contacts.length})
+                              </p>
+                              <div className="flex flex-wrap gap-1.5">
+                                {contacts.slice(0, 4).map(c => (
+                                  <a
+                                    key={c.id}
+                                    href={c.linkedin_url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className={`text-[11px] px-2 py-1 rounded-lg border transition-colors max-w-[260px] truncate ${isKeyRole(c.poste)
+                                      ? 'bg-amber-500/10 border-amber-500/30 text-amber-200 hover:bg-amber-500/20'
+                                      : 'bg-surface-900 border-surface-800 text-surface-300 hover:text-white'}`}
+                                    title={[c.nom, c.poste].filter(Boolean).join(' · ')}
+                                  >
+                                    <span className="font-semibold">{c.nom}</span>
+                                    {c.poste && <span className="opacity-70"> · {c.poste}</span>}
+                                  </a>
+                                ))}
+                                {contacts.length > 4 && (
+                                  <a href="#/linkedin" className="text-[11px] px-2 py-1 text-surface-500 hover:text-white">
+                                    +{contacts.length - 4} autres
+                                  </a>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })()}
 
                         {/* Quick Notes Textarea */}
                         <div className="pt-2">
