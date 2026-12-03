@@ -389,11 +389,9 @@ export default function Calls() {
   useEffect(() => {
     if (!activeCategory) return;
     // Retour sur la page avec le même dossier : on ne touche pas à la feuille sélectionnée
-    if (activeCategory === mountedCategoryRef.current) {
-      mountedCategoryRef.current = undefined;
-      return;
-    }
-    mountedCategoryRef.current = undefined;
+    // Même dossier qu'avant (retour sur la page) : rien à changer
+    if (activeCategory === mountedCategoryRef.current) return;
+    mountedCategoryRef.current = activeCategory;
     setFilters(prev => ({ ...prev, category: activeCategory, import_id: '' }));
   }, [activeCategory, setFilters]);
 

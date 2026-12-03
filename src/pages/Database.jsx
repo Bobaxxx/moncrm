@@ -85,15 +85,20 @@ export default function Database() {
     return () => window.removeEventListener('resize', checkOverflow);
   }, [checkOverflow, imports]);
 
-  // Synchroniser le filtre category avec activeCategory
+  // Synchroniser le filtre category avec activeCategory.
+  // Au retour sur la page, le dossier mémorisé est le même : on garde la feuille sélectionnée
+  // (une feuille ouverte vide le filtre category, il ne faut pas y voir un changement de dossier).
+  const mountedCategoryRef = useRef(activeCategory);
   useEffect(() => {
-    if (activeCategory) {
-      setFilters(prev => {
-        if (prev.category === activeCategory) return prev;
-        return { ...prev, category: activeCategory, import_id: '' };
-      });
-    }
-  }, [activeCategory]);
+    if (!activeCategory) return;
+    // Même dossier qu'avant (retour sur la page) : rien à changer
+    if (activeCategory === mountedCategoryRef.current) return;
+    mountedCategoryRef.current = activeCategory;
+    setFilters(prev => {
+      if (prev.category === activeCategory) return prev;
+      return { ...prev, category: activeCategory, import_id: '' };
+    });
+  }, [activeCategory, setFilters]);
 
   const handleScroll = () => {
     if (scrollRef.current) {
@@ -146,7 +151,8 @@ export default function Database() {
         
         if (initialCategory) {
           setActiveCategory(initialCategory);
-          setFilters(prev => ({ ...prev, category: initialCategory }));
+          // Une feuille est ouverte (mémorisée) : elle seule filtre, comme lors du clic sur l'onglet
+          setFilters(prev => (prev.import_id ? prev : { ...prev, category: initialCategory }));
         }
         setIsReady(true);
       } catch (err) {
