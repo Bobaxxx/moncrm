@@ -27,6 +27,7 @@ import {
 import { useWorkspace } from '../contexts/useWorkspace';
 import { formatEffectif } from '../components/database/ProspectTable';
 import { isKeyRole, xrayGoogleUrl } from '../utils/linkedin';
+import usePersistentState from '../hooks/usePersistentState';
 
 function ContactRow({ contact, onDelete }) {
   const key = isKeyRole(contact.poste);
@@ -75,8 +76,8 @@ export default function LinkedinContacts() {
   const [status, setStatus] = useState(null);
   const [folders, setFolders] = useState([]);
   const [imports, setImports] = useState([]);
-  const [category, setCategory] = useState('');
-  const [importId, setImportId] = useState('');
+  const [category, setCategory] = usePersistentState('linkedin:category', '');
+  const [importId, setImportId] = usePersistentState('linkedin:import', '');
   const [counts, setCounts] = useState({ pending: 0, total: 0 });
   const [retry, setRetry] = useState(false);
 
@@ -107,9 +108,13 @@ export default function LinkedinContacts() {
         setStatus(st.data);
         setFolders(fo.data || []);
         setImports(im.data || []);
-        const first = (fo.data || [])[0]?.name || (im.data || [])[0]?.category || '';
-        setCategory(first);
-        setImportId('');
+        // Dossier mémorisé encore valide : on le garde (avec sa feuille)
+        const names = new Set([...(fo.data || []).map(f => f.name), ...(im.data || []).map(i => i.category)]);
+        setCategory(prev => {
+          if (prev && names.has(prev)) return prev;
+          setImportId('');
+          return (fo.data || [])[0]?.name || (im.data || [])[0]?.category || '';
+        });
       } catch (err) {
         if (alive) setError(err.response?.data?.error || err.message);
       }

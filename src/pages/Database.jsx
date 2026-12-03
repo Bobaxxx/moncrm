@@ -39,6 +39,7 @@ import { INTERETS } from '../utils/constants';
 import SheetManager from '../components/database/SheetManager';
 import EnrichmentProgress from '../components/enrichment/EnrichmentProgress';
 import useEnrichmentJob from '../hooks/useEnrichmentJob';
+import usePersistentState from '../hooks/usePersistentState';
 import { useStatuts } from '../contexts/useWorkspace';
 
 export default function Database() {
@@ -50,7 +51,8 @@ export default function Database() {
   const [folders, setFolders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showManager, setShowManager] = useState(false);
-  const [filters, setFilters] = useState({
+  // Feuille, dossier et filtres gardés quand on revient sur la page (ex. après une fiche prospect)
+  const [filters, setFilters] = usePersistentState('database:filters', {
     search: '',
     statut: '',
     import_id: '',
@@ -69,7 +71,7 @@ export default function Database() {
   const scrollRef = useRef(null);
   const [scrollPercent, setScrollPercent] = useState(0);
   const [hasOverflow, setHasOverflow] = useState(false);
-  const [activeCategory, setActiveCategory] = useState(null);
+  const [activeCategory, setActiveCategory] = usePersistentState('database:category', null);
 
   const checkOverflow = useCallback(() => {
     if (scrollRef.current) {

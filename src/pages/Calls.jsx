@@ -35,6 +35,7 @@ import {
   getLinkedinContactsByProspects
 } from '../services/api';
 import { isKeyRole } from '../utils/linkedin';
+import usePersistentState from '../hooks/usePersistentState';
 import { STATUT_APPEL_COLORS, STATUT_APPEL_LABELS, INTERETS, RAISONS_PERTE } from '../utils/constants';
 import { useStatuts } from '../contexts/useWorkspace';
 import { CLASSEMENTS, ClassementPicker, formatEffectif, prospectInfoText } from '../components/database/ProspectTable';
@@ -187,7 +188,9 @@ export default function Calls() {
     }
   }, []);
   const [folders, setFolders] = useState([]);
-  const [activeCategory, setActiveCategory] = useState(null);
+  const [activeCategory, setActiveCategory] = usePersistentState('calls:category', null);
+  // Dossier au montage : sert à ne pas effacer la feuille mémorisée quand on revient sur la page
+  const mountedCategoryRef = useRef(activeCategory);
   const [loading, setLoading] = useState(true);
   const [callGoal, setCallGoal] = useState(() => {
     return parseInt(localStorage.getItem('daily_call_goal') || '40', 10);
@@ -213,7 +216,8 @@ export default function Calls() {
   const [hasOverflow, setHasOverflow] = useState(false);
 
   // Filters
-  const [filters, setFilters] = useState({
+  // Feuille, dossier et filtres gardés quand on revient sur la page
+  const [filters, setFilters] = usePersistentState('calls:filters', {
     search: '',
     statut_appel: 'to_call_all', // default filter: all that need to be called
     import_id: '',
@@ -302,9 +306,9 @@ export default function Calls() {
           if (categories.length > 0) initialCategory = categories[0];
         }
       }
-      if (initialCategory) {
+      // Dossier déjà mémorisé : on garde aussi la feuille ouverte
+      if (initialCategory && initialCategory !== activeCategory) {
         setActiveCategory(initialCategory);
-        setFilters(prev => ({ ...prev, category: initialCategory, import_id: '' }));
       }
     } catch (err) {
       console.error('Error loading metadata:', err);
@@ -383,10 +387,15 @@ export default function Calls() {
 
   // Synchronize category filter with activeCategory
   useEffect(() => {
-    if (activeCategory) {
-      setFilters(prev => ({ ...prev, category: activeCategory, import_id: '' }));
+    if (!activeCategory) return;
+    // Retour sur la page avec le même dossier : on ne touche pas à la feuille sélectionnée
+    if (activeCategory === mountedCategoryRef.current) {
+      mountedCategoryRef.current = undefined;
+      return;
     }
-  }, [activeCategory]);
+    mountedCategoryRef.current = undefined;
+    setFilters(prev => ({ ...prev, category: activeCategory, import_id: '' }));
+  }, [activeCategory, setFilters]);
 
   // Trigger loading when filters change
   useEffect(() => {

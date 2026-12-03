@@ -6,6 +6,7 @@ import PhoneModal from '../components/pipeline/PhoneModal';
 import AddProspectModal from '../components/database/AddProspectModal';
 import LossReasonModal from '../components/pipeline/LossReasonModal';
 import { getKanbanData, updateProspect, getImportHistory } from '../services/api';
+import usePersistentState from '../hooks/usePersistentState';
 import { useStatuts } from '../contexts/useWorkspace';
 
 export default function Pipeline() {
@@ -16,7 +17,7 @@ export default function Pipeline() {
   const [pendingMove, setPendingMove] = useState(null); // { id, destCol, prospectName }
   const [pendingLoss, setPendingLoss] = useState(null); // SaaS : { id, prospectName }
   const [showAddModal, setShowAddModal] = useState(false);
-  const [selectedImport, setSelectedImport] = useState('');
+  const [selectedImport, setSelectedImport] = usePersistentState('pipeline:import', '');
   const [importHistory, setImportHistory] = useState([]);
   
   const containerRef = useRef(null);
