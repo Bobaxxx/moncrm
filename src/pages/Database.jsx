@@ -17,7 +17,8 @@ import {
   getProspects, 
   updateProspect, 
   deleteProspect, 
-  getImportHistory, 
+  getImportHistory,
+  getImportCounts,
   deleteImport,
   updateImportOrder,
   bulkUpdateProspects,
@@ -51,6 +52,16 @@ export default function Database() {
   const [folders, setFolders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showManager, setShowManager] = useState(false);
+  // Nombre réel de prospects par feuille (et non le nombre de lignes au moment de l'import)
+  const [sheetCounts, setSheetCounts] = useState({});
+  const loadSheetCounts = useCallback(async () => {
+    try {
+      const res = await getImportCounts();
+      setSheetCounts(res.data || {});
+    } catch (err) {
+      console.error('Error loading sheet counts:', err);
+    }
+  }, []);
   // Feuille, dossier et filtres gardés quand on revient sur la page (ex. après une fiche prospect)
   const [filters, setFilters] = usePersistentState('database:filters', {
     search: '',
@@ -185,13 +196,14 @@ export default function Database() {
       }
 
       setHasMore(resData.hasMore);
+      if (!isLoadMore) loadSheetCounts();
     } catch (err) {
       console.error('Database load error:', err);
     } finally {
       setLoading(false);
       setLoadingMore(false);
     }
-  }, [filters, page, isReady]);
+  }, [filters, page, isReady, loadSheetCounts]);
 
   // Déclencher le chargement quand les filtres changent
   useEffect(() => {
@@ -306,6 +318,7 @@ export default function Database() {
     try {
       await deleteProspect(id);
       setProspects(prev => prev.filter(p => p.id !== id));
+      loadSheetCounts();
     } catch (err) {
       console.error('Delete error:', err);
       alert('Erreur lors de la suppression');
@@ -788,7 +801,7 @@ export default function Database() {
                                 {filename}
                               </span>
                               <span className={`text-[10px] font-bold ${isActive ? 'text-primary-600' : 'text-surface-600'}`}>
-                                ({imp.lignes_importees || 0})
+                                ({sheetCounts[imp.id]?.total ?? 0})
                               </span>
                             </div>
                           )}
@@ -817,6 +830,7 @@ export default function Database() {
       {showManager && (
         <SheetManager 
           imports={imports} 
+          counts={sheetCounts}
           folders={folders}
           onClose={() => setShowManager(false)} 
           onRefresh={loadData}

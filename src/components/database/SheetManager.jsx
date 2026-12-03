@@ -3,7 +3,9 @@ import { X, Trash2, CheckSquare, Square, FileText, Calendar, Users, GripVertical
 import { bulkDeleteImports, updateImportOrder, updateImport } from '../../services/api';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 
-export default function SheetManager({ imports: initialImports, folders, onClose, onRefresh }) {
+export default function SheetManager({ imports: initialImports, counts = {}, folders, onClose, onRefresh }) {
+  // Nombre réel de prospects encore dans la feuille
+  const countOf = (imp) => counts[imp.id]?.total ?? 0;
   const [imports, setImports] = useState(initialImports);
   const [selectedIds, setSelectedIds] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -48,7 +50,7 @@ export default function SheetManager({ imports: initialImports, folders, onClose
     if (selectedIds.length === 0) return;
     const totalProspects = imports
       .filter(i => selectedIds.includes(i.id))
-      .reduce((acc, curr) => acc + curr.lignes_importees, 0);
+      .reduce((acc, curr) => acc + countOf(curr), 0);
 
     if (!confirm(`Supprimer définitivement ${selectedIds.length} feuille(s) et ${totalProspects} prospects ?`)) return;
 
@@ -192,7 +194,7 @@ export default function SheetManager({ imports: initialImports, folders, onClose
                                  </span>
                                  <span className="flex items-center gap-1.2">
                                     <Users className="w-3 h-3" />
-                                    {imp.lignes_importees} prospects
+                                    {countOf(imp)} prospects
                                  </span>
                                  <span className="flex items-center gap-1.2 text-primary-400">
                                     <Layers className="w-3 h-3" />
