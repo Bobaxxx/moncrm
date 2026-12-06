@@ -216,6 +216,9 @@ export default function ClientDetail() {
         </span>
       );
     }
+    if (log.event_type === 'note_change') {
+      return <span>Notes modifiées{log.new_value ? <> : <span className="text-surface-300">{log.new_value.length > 140 ? `${log.new_value.slice(0, 140)}…` : log.new_value}</span></> : ' (effacées)'}</span>;
+    }
     if (log.event_type === 'phone_enriched') {
       return (
         <span>

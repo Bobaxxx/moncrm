@@ -12,6 +12,8 @@ const DEFAULT_MODEL = 'gpt-5.4-mini';
 const MAX_STEPS = 6;          // allers-retours modèle <-> outils par question
 const TIME_BUDGET_MS = 50000; // la fonction Vercel est coupée à 60 s
 const TIMEZONE = 'Europe/Paris';
+// Date à partir de laquelle chaque modification de note est tracée dans activity_logs
+const NOTE_LOG_SINCE = '2026-12-06';
 
 export const isAssistantConfigured = () => !!process.env.OPENAI_API_KEY;
 
@@ -78,6 +80,8 @@ const fetchPaged = async (build, max) => {
   }
   return all.slice(0, max);
 };
+
+const EVENT_LABEL = { call_status_change: 'appel', status_change: 'pipeline', note_change: 'note modifiée' };
 
 const tools = {
   async search_prospects(args, offre) {
@@ -151,19 +155,19 @@ const tools = {
       activite: p.activite || undefined,
       siren: p.siren || undefined,
       creee_le: parisDateTime(p.created_at),
-      historique: (logs.data || []).map(l => ({ date: parisDateTime(l.created_at), type: l.event_type, de: l.old_value, vers: l.new_value })),
+      historique: (logs.data || []).map(l => ({ date: parisDateTime(l.created_at), type: l.event_type, de: cut(l.old_value, 600), vers: cut(l.new_value, 600) })),
       taches: tasks.data || [],
       contacts_linkedin: contacts.data || []
     };
   },
 
-  // Historique des changements de statut (pipeline et appels)
+  // Historique des changements de statut (pipeline et appels) et des modifications de notes
   async get_activity(args, offre) {
     const limit = Math.min(Math.max(Number(args.limit) || 150, 1), 300);
     let q = supabase.from('activity_logs')
       .select('prospect_id, event_type, old_value, new_value, created_at, prospects!inner(nom_entreprise, offre)', { count: 'exact' })
       .eq('prospects.offre', offre)
-      .in('event_type', args.type ? [args.type] : ['status_change', 'call_status_change']);
+      .in('event_type', args.type ? [args.type] : ['status_change', 'call_status_change', 'note_change']);
     if (isDate(args.du)) q = q.gte('created_at', dayStart(args.du));
     if (isDate(args.au)) q = q.lte('created_at', dayEnd(args.au));
     if (args.nouveau_statut) q = q.eq('new_value', args.nouveau_statut);
@@ -175,9 +179,10 @@ const tools = {
         date: parisDateTime(l.created_at),
         prospect_id: l.prospect_id,
         nom: l.prospects?.nom_entreprise,
-        type: l.event_type === 'call_status_change' ? 'appel' : 'pipeline',
-        de: l.old_value,
-        vers: l.new_value
+        type: EVENT_LABEL[l.event_type] || l.event_type,
+        // Notes : ancienne et nouvelle version (la différence = ce qui a été écrit ce jour-là)
+        de: cut(l.old_value, 500) || undefined,
+        vers: cut(l.new_value, 500) || undefined
       }))
     };
   },
@@ -263,10 +268,10 @@ const buildToolSpecs = (offre) => {
     fn('get_prospect', "Fiche complète d'un prospect : notes entières, historique des changements de statut, tâches liées, contacts LinkedIn.", {
       id: { type: 'integer', description: 'Identifiant du prospect' }
     }),
-    fn('get_activity', "Historique daté des changements de statut (pipeline et appels) sur une période : qui a été appelé, quand, ce qui a avancé.", {
+    fn('get_activity', "Historique daté, jour par jour, des changements de statut (pipeline et appels) et des modifications de notes : qui a été appelé, quand, quelle note a été écrite ou modifiée tel jour. C'est la source exacte pour « qu'est-ce que j'ai modifié / noté tel jour ».", {
       du: str(`Début de la période. ${DATE}`),
       au: str(`Fin de la période incluse. ${DATE}`),
-      type: str("'call_status_change' pour les appels, 'status_change' pour le pipeline", { enum: ['call_status_change', 'status_change'] }),
+      type: str("'call_status_change' pour les appels, 'status_change' pour le pipeline, 'note_change' pour les notes modifiées", { enum: ['call_status_change', 'status_change', 'note_change'] }),
       nouveau_statut: str('Ne garder que les passages vers ce statut'),
       limit: { type: 'integer', description: 'Nombre maximum (défaut 150, maximum 300)' }
     }),
@@ -307,6 +312,10 @@ Règles :
 - Chaque prospect cité doit être un lien vers sa fiche, sous la forme [Nom de l'entreprise](#/prospect/ID).
 - Pour une liste, utilise des puces (une par prospect) avec l'essentiel : ce qui a été noté, la date, la prochaine action. Pas de tableau.
 - Si un outil indique plus de résultats que ceux affichés, dis combien il y en a au total.
+
+Fiches modifiées tel jour :
+- Les modifications de notes sont enregistrées dans l'historique depuis le ${NOTE_LOG_SINCE} : pour un jour à partir de cette date, utilise get_activity (type note_change pour les notes) — il retrouve aussi les fiches retouchées depuis. Compare l'ancienne et la nouvelle note pour dire ce qui a été ajouté.
+- Pour un jour avant cette date, seul search_prospects (modifiee_du / modifiee_au) existe : il ne connaît que la DERNIÈRE modification de chaque fiche, donc une fiche retouchée plus tard n'y apparaît pas. Préviens-en l'utilisateur en une phrase.
 
 Lire les notes :
 - Les notes sont du texte libre écrit par l'utilisateur après ses appels (ex. « à rappeler le 12 », « maquette envoyée le 3/12 », « rappeler mardi »). Les lignes du type « Enseigne : … » ou « CA 2025 : … » viennent de l'import et ne sont pas des notes d'appel.

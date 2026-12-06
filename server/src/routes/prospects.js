@@ -437,7 +437,7 @@ router.patch('/:id', async (req, res) => {
     // 1. Récupérer l'ancien statut pour l'historique
     const { data: oldProspect } = await supabase
       .from('prospects')
-      .select('statut, statut_appel, offre')
+      .select('statut, statut_appel, offre, notes')
       .eq('id', id)
       .single();
 
@@ -499,6 +499,12 @@ router.patch('/:id', async (req, res) => {
     // 3. Logger le changement de statut d'appel
     if (req.body.statut_appel && oldProspect && oldProspect.statut_appel !== req.body.statut_appel) {
       await logActivity(id, 'call_status_change', oldProspect.statut_appel, req.body.statut_appel);
+    }
+
+    // 4. Logger la modification des notes (pour retrouver ce qui a été noté tel jour)
+    if (req.body.notes !== undefined && oldProspect
+      && String(oldProspect.notes || '').trim() !== String(req.body.notes || '').trim()) {
+      await logActivity(id, 'note_change', oldProspect.notes || null, req.body.notes || null);
     }
 
     res.json(data);
