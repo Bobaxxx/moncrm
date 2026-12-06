@@ -17,6 +17,7 @@ import productsRouter from './routes/products.js';
 import foldersRouter from './routes/folders.js';
 import enrichmentRouter from './routes/enrichment.js';
 import linkedinRouter from './routes/linkedin.js';
+import assistantRouter from './routes/assistant.js';
 import { checkRecurrentBilling } from './services/subscriptionService.js';
 import { UPLOAD_DIR } from './utils/paths.js';
 
@@ -60,6 +61,7 @@ app.use('/api/products', productsRouter);
 app.use('/api/folders', foldersRouter);
 app.use('/api/enrichment', enrichmentRouter);
 app.use('/api/linkedin', linkedinRouter);
+app.use('/api/assistant', assistantRouter);
 
 
 // Health check

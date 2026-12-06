@@ -73,6 +73,9 @@ export const getLinkedinContacts = (params) => api.get('/linkedin/contacts', { p
 export const getLinkedinContactsByProspects = (ids) => api.get('/linkedin/by-prospects', { params: { ids: ids.join(',') } });
 export const searchProspectLinkedin = (id) => api.post(`/linkedin/prospects/${id}/search`, {}, { timeout: 60000 });
 export const deleteLinkedinContact = (id) => api.delete(`/linkedin/contacts/${id}`);
+// Assistant IA (questions sur les prospects, lecture seule)
+export const getAssistantStatus = () => api.get('/assistant/status');
+export const askAssistant = (messages) => api.post('/assistant/chat', { messages }, { timeout: 60000 });
 export const enrichProspectPhone = (id) => api.post(`/enrichment/prospects/${id}/phone`, {}, { timeout: 60000 });
 
 export const previewFile = (files, useFilter = true) => {

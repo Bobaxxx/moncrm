@@ -23,7 +23,8 @@ import {
   Globe,
   Boxes,
   HardHat,
-  UserSearch
+  UserSearch,
+  Sparkles
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useWorkspace } from '../../contexts/useWorkspace';
@@ -42,6 +43,7 @@ const WORKSPACE_ACTIVE = {
 
 const getNavItems = (isSaas) => [
   { path: '/dashboard', icon: LayoutDashboard, label: 'Tableau de bord', desc: 'Vue d\'ensemble' },
+  { path: '/assistant', icon: Sparkles, label: 'Assistant', desc: 'Questions sur ton démarchage' },
   { path: '/todo', icon: ListTodo, label: 'Tâches du jour', desc: 'Ma liste quotidienne' },
   { path: '/calls', icon: PhoneCall, label: 'Appels', desc: 'Prospection téléphonique' },
   { path: '/call-session', icon: ClipboardList, label: 'Bilan de session', desc: 'Notes & rappels à faire' },
